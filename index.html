@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiniela Mundial 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#e50d2e;--primary-light:#fff3f5;--background:#f6f8fb;--card:#ffffff;--border:#e5e7eb;--text:#1f2937;--muted:#6b7280;}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--background);padding:30px 15px;color:var(--text)}
+.container{max-width:900px;margin:auto}
+.card{background:#fff;border-radius:24px;padding:35px;box-shadow:0 15px 35px rgba(0,0,0,.06)}
+.header{text-align:center;margin-bottom:35px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);padding:8px 16px;border-radius:999px;font-weight:600;margin-bottom:15px}
+h1{font-size:2rem;margin-bottom:10px}
+.subtitle{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.section{margin-bottom:22px}
+label{display:block;margin-bottom:8px;font-weight:600}
+input,select{width:100%;padding:14px;border:1px solid var(--border);border-radius:12px}
+.score-card,.dynamic-card{background:#fafafa;border:1px solid var(--border);border-radius:18px;padding:20px;margin-top:20px}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:15px;align-items:center}
+.team{text-align:center}.team-name{font-weight:700;margin-bottom:10px}.vs{font-size:22px;font-weight:700;color:#9ca3af}
+.info{background:#f8fafc;border-left:4px solid var(--primary);padding:15px;margin-top:15px;border-radius:10px}
+.dynamic-title{color:var(--primary);font-weight:700;margin-bottom:15px}
+.goal-block{margin-bottom:15px}
+button{width:100%;background:var(--primary);color:#fff;border:none;padding:16px;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="container"><div class="card">
+<div class="header"><div class="badge">⚽ Mundial 2026</div><h1>Quiniela México vs Sudáfrica</h1><p class="subtitle">Completa tu pronóstico para el partido inaugural.</p></div>
+
+<form id="quinielaForm">
+<div class="grid">
+<div class="section"><label>Nombre completo</label><input type="text" id="nombre" required></div>
+<div class="section"><label>Área / Departamento</label><input type="text" id="area"></div>
+</div>
+
+<div class="section">
+<label>¿Quién ganará el partido?</label>
+<select id="ganador" required>
+<option value="">Selecciona una opción</option>
+<option>México</option><option>Empate</option><option>Sudáfrica</option>
+</select>
+</div>
+
+<div class="score-card">
+<h3>Marcador exacto del partido</h3><br>
+<div class="score">
+<div class="team"><div class="team-name">🇲🇽 México</div><input type="number" min="0" max="20" id="golesMexico" required></div>
+<div class="vs">VS</div>
+<div class="team"><div class="team-name">🇿🇦 Sudáfrica</div><input type="number" min="0" max="20" id="golesSudafrica" required></div>
+</div>
+<div class="info">Los campos para capturar los tiempos de los goles se generarán automáticamente.</div>
+</div>
+
+<div id="golesMexicoContainer"></div>
+<div id="golesSudafricaContainer"></div>
+
+<button type="submit">Registrar Pronóstico</button>
+</form>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+const mexico=document.getElementById('golesMexico');
+const sudafrica=document.getElementById('golesSudafrica');
+const mexicoContainer=document.getElementById('golesMexicoContainer');
+const sudafricaContainer=document.getElementById('golesSudafricaContainer');
+
+function opcionesTiempo(){
+return `
+<option value="">Selecciona una opción</option>
+<optgroup label="Primer tiempo">
+<option>0 - 15 minutos</option>
+<option>16 - 30 minutos</option>
+<option>31 - 45 minutos (más añadido)</option>
+</optgroup>
+<optgroup label="Segundo tiempo">
+<option>46 - 60 minutos</option>
+<option>61 - 75 minutos</option>
+<option>76 - 90 minutos (más añadido)</option>
+</optgroup>`;
+}
+
+function generarGoles(){
+mexicoContainer.innerHTML='';
+sudafricaContainer.innerHTML='';
+
+let gm=parseInt(mexico.value)||0;
+let gs=parseInt(sudafrica.value)||0;
+
+if(gm>0){
+let html='<div class="dynamic-card"><div class="dynamic-title">🇲🇽 Goles de México</div>';
+for(let i=1;i<=gm;i++){
+html+=`<div class="goal-block"><label>Gol México #${i}</label><select name="mexico_gol_${i}" required>${opcionesTiempo()}</select></div>`;
+}
+html+='</div>';
+mexicoContainer.innerHTML=html;
+}
+
+if(gs>0){
+let html='<div class="dynamic-card"><div class="dynamic-title">🇿🇦 Goles de Sudáfrica</div>';
+for(let i=1;i<=gs;i++){
+html+=`<div class="goal-block"><label>Gol Sudáfrica #${i}</label><select name="sudafrica_gol_${i}" required>${opcionesTiempo()}</select></div>`;
+}
+html+='</div>';
+sudafricaContainer.innerHTML=html;
+}
+}
+
+mexico.addEventListener('input',generarGoles);
+sudafrica.addEventListener('input',generarGoles);
+
+document.getElementById('quinielaForm').addEventListener('submit', async function(e){
+e.preventDefault();
+
+const { jsPDF } = window.jspdf;
+const pdf = new jsPDF();
+
+const folio='QM-'+Date.now();
+const fecha =
+new Date()
+.toLocaleString('es-MX');
+
+const detalleGoles = [];
+
+document.querySelectorAll('[name^="mexico_gol_"]').forEach((el,i)=>{
+
+    detalleGoles.push(
+        `México Gol ${i+1}: ${el.value}`
+    );
+
+});
+
+document.querySelectorAll('[name^="sudafrica_gol_"]').forEach((el,i)=>{
+
+    detalleGoles.push(
+        `Sudáfrica Gol ${i+1}: ${el.value}`
+    );
+
+});
+
+
+try{
+
+    await fetch(
+    'https://script.google.com/macros/s/AKfycbz6IXfef5SlXw5t0iTQty5uE0Mx3yCN2XRq0slOng1EQVunDN7VK6E24KoII16MswK3Wg/exec',
+    {
+        method:'POST',
+        mode:'no-cors',
+        headers:{
+            'Content-Type':'application/json'
+        },
+        body:JSON.stringify({
+
+            folio,
+            fecha,
+
+            nombre:
+            document.getElementById('nombre').value,
+
+            area:
+            document.getElementById('area').value,
+
+            ganador:
+            document.getElementById('ganador').value,
+
+            golesMexico:
+            mexico.value,
+
+            golesSudafrica:
+            sudafrica.value,
+
+            detalleGoles:
+            detalleGoles.join(' | ')
+
+        })
+    });
+
+    console.log('Datos enviados');
+
+}catch(error){
+
+    console.error(
+        'Error al guardar:',
+        error
+    );
+
+}
+
+
+pdf.setFillColor(229,13,46);
+pdf.rect(0,0,210,25,'F');
+pdf.setTextColor(255,255,255);
+pdf.setFontSize(18);
+pdf.text('QUINIELA MUNDIAL 2026',20,16);
+
+pdf.setTextColor(0,0,0);
+let y=40;
+
+pdf.text('Folio: '+folio,20,y); y+=8;
+pdf.text('Fecha: '+fecha,20,y); y+=8;
+pdf.text('Nombre: '+document.getElementById('nombre').value,20,y); y+=8;
+pdf.text('Área: '+document.getElementById('area').value,20,y); y+=8;
+pdf.text('Ganador: '+document.getElementById('ganador').value,20,y); y+=12;
+
+pdf.text(`Marcador: México ${mexico.value} - ${sudafrica.value} Sudáfrica`,20,y);
+y+=15;
+
+pdf.setFontSize(13);
+pdf.text('GOLES DE MÉXICO',20,y); y+=10;
+pdf.setFontSize(11);
+
+document.querySelectorAll('[name^="mexico_gol_"]').forEach((el,i)=>{
+pdf.text(`Gol México #${i+1}: ${el.value}`,20,y);
+y+=8;
+});
+
+y+=5;
+pdf.setFontSize(13);
+pdf.text('GOLES DE SUDÁFRICA',20,y); y+=10;
+pdf.setFontSize(11);
+
+document.querySelectorAll('[name^="sudafrica_gol_"]').forEach((el,i)=>{
+pdf.text(`Gol Sudáfrica #${i+1}: ${el.value}`,20,y);
+y+=8;
+});
+
+pdf.save(`Quiniela_${folio}.pdf`);
+alert('¡Tu PDF se descargó correctamente!');
+});
+</script>
+</body>
+</html>
